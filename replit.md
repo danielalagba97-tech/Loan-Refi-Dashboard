@@ -1,10 +1,11 @@
-# [Project name]
+# LoanFlow
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A full-stack loan refinancing and consolidation platform MVP for prototyping and investor demonstrations.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/api-server run dev` — run the API server (port 8080)
+- `pnpm --filter @workspace/loan-platform run dev` — run the frontend (port 23352)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
@@ -14,6 +15,7 @@ _Replace the heading above with the project's name, and this line with one sente
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
+- Frontend: React + Vite + Tailwind CSS + shadcn/ui + wouter
 - API: Express 5
 - DB: PostgreSQL + Drizzle ORM
 - Validation: Zod (`zod/v4`), `drizzle-zod`
@@ -22,15 +24,28 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/api-spec/openapi.yaml` — single source of truth for all API contracts
+- `lib/db/src/schema/loanApplications.ts` — loan application table
+- `lib/db/src/schema/payments.ts` — payments table
+- `artifacts/api-server/src/routes/loans.ts` — all loan, payment, and dashboard routes
+- `artifacts/api-server/src/lib/loanMath.ts` — loan math engine (10% APR, amortization calculator)
+- `artifacts/loan-platform/src/` — React frontend
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Baseline 10% APR is hardcoded in `loanMath.ts` as the single source of truth — all derived values (monthly payment, total interest, amortization) are calculated from this.
+- `calculateLoan()` uses the standard annuity formula: `M = P * [r(1+r)^n] / [(1+r)^n - 1]`.
+- Payments reduce `remaining_balance` on the loan application record; when balance hits 0, status auto-updates to `closed`.
+- Credit check and Plaid bank linking are fully simulated — no external API credentials required.
+- Stripe payment is simulated via `useCreatePayment` mutation — records a completed payment and updates the remaining balance.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- **Landing page** — hero CTA with trust indicators
+- **Multi-step application form** (/apply) — 4 steps: Personal Info → Loan Details → Review & Quote → Success
+- **Quote calculator** — live preview of monthly payment, total payment, and total interest before submitting
+- **User dashboard** (/dashboard) — summary stats, amortization schedule table, recent applications, mock payment flow
+- **Mock integrations** — simulated credit approval badge and Plaid bank-linked status
 
 ## User preferences
 
@@ -38,7 +53,9 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Always run `pnpm run typecheck:libs` after changing `lib/*` packages before checking artifact typechecks.
+- After any OpenAPI spec change, re-run codegen: `pnpm --filter @workspace/api-spec run codegen`
+- Numeric fields from PostgreSQL come back as strings via `pg` driver — use `toNum()` helper in routes to parse.
 
 ## Pointers
 

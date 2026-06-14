@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "LoanFlow – Refinancing Platform"
+version = "1.0.0"
+id = "artifacts/loan-platform"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23352
+
+[services.development]
+run = "pnpm --filter @workspace/loan-platform run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/loan-platform", "run", "build" ]
+publicDir = "artifacts/loan-platform/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23352"
+BASE_PATH = "/"

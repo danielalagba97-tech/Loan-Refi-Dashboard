@@ -1,22 +1,28 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: LoanFlow API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: applications
+    description: Loan application operations
+  - name: users
+    description: User profile operations
+  - name: payments
+    description: Payment operations
+  - name: dashboard
+    description: Dashboard summary operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +30,153 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /applications:
+    get:
+      operationId: listApplications
+      tags: [applications]
+      summary: List all loan applications
+      responses:
+        "200":
+          description: List of applications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LoanApplication"
+    post:
+      operationId: createApplication
+      tags: [applications]
+      summary: Submit a new loan application
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoanApplicationInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoanApplication"
+        "400":
+          description: Validation error
+
+  /applications/{id}:
+    get:
+      operationId: getApplication
+      tags: [applications]
+      summary: Get a single loan application
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Application found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoanApplication"
+        "404":
+          description: Not found
+
+  /applications/{id}/amortization:
+    get:
+      operationId: getAmortizationSchedule
+      tags: [applications]
+      summary: Get full amortization schedule for a loan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Amortization schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AmortizationSchedule"
+        "404":
+          description: Not found
+
+  /quote:
+    post:
+      operationId: calculateQuote
+      tags: [applications]
+      summary: Calculate a loan quote without saving
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteInput"
+      responses:
+        "200":
+          description: Loan quote
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoanQuote"
+
+  /payments:
+    get:
+      operationId: listPayments
+      tags: [payments]
+      summary: List payments for an application
+      parameters:
+        - name: applicationId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of payments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Payment"
+    post:
+      operationId: createPayment
+      tags: [payments]
+      summary: Record a simulated payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentInput"
+      responses:
+        "201":
+          description: Payment recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary stats
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +187,231 @@ components:
       required:
         - status
 
+    LoanApplicationInput:
+      type: object
+      required:
+        - fullName
+        - relationshipStatus
+        - country
+        - address
+        - loanAmount
+        - loanType
+        - repaymentYears
+      properties:
+        fullName:
+          type: string
+        relationshipStatus:
+          type: string
+          enum: [single, married, divorced, widowed, domestic_partnership]
+        country:
+          type: string
+        address:
+          type: string
+        loanAmount:
+          type: number
+        loanType:
+          type: string
+          enum: [student, mortgage, auto, personal, medical, credit_card, business, other]
+        repaymentYears:
+          type: integer
+          minimum: 3
+          maximum: 9
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+
+    LoanApplication:
+      type: object
+      required:
+        - id
+        - fullName
+        - relationshipStatus
+        - country
+        - address
+        - loanAmount
+        - loanType
+        - repaymentYears
+        - interestRate
+        - monthlyPayment
+        - totalPayment
+        - totalInterest
+        - status
+        - createdAt
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        relationshipStatus:
+          type: string
+        country:
+          type: string
+        address:
+          type: string
+        loanAmount:
+          type: number
+        loanType:
+          type: string
+        repaymentYears:
+          type: integer
+        interestRate:
+          type: number
+        monthlyPayment:
+          type: number
+        totalPayment:
+          type: number
+        totalInterest:
+          type: number
+        remainingBalance:
+          type: number
+        status:
+          type: string
+          enum: [pending, approved, active, closed]
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    QuoteInput:
+      type: object
+      required:
+        - loanAmount
+        - repaymentYears
+      properties:
+        loanAmount:
+          type: number
+        repaymentYears:
+          type: integer
+          minimum: 3
+          maximum: 9
+
+    LoanQuote:
+      type: object
+      required:
+        - loanAmount
+        - repaymentYears
+        - interestRate
+        - monthlyPayment
+        - totalPayment
+        - totalInterest
+      properties:
+        loanAmount:
+          type: number
+        repaymentYears:
+          type: integer
+        interestRate:
+          type: number
+        monthlyPayment:
+          type: number
+        totalPayment:
+          type: number
+        totalInterest:
+          type: number
+
+    AmortizationEntry:
+      type: object
+      required:
+        - month
+        - payment
+        - principal
+        - interest
+        - balance
+      properties:
+        month:
+          type: integer
+        payment:
+          type: number
+        principal:
+          type: number
+        interest:
+          type: number
+        balance:
+          type: number
+
+    AmortizationSchedule:
+      type: object
+      required:
+        - applicationId
+        - entries
+        - monthlyPayment
+        - totalPayment
+        - totalInterest
+      properties:
+        applicationId:
+          type: integer
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/AmortizationEntry"
+        monthlyPayment:
+          type: number
+        totalPayment:
+          type: number
+        totalInterest:
+          type: number
+
+    PaymentInput:
+      type: object
+      required:
+        - applicationId
+        - amount
+      properties:
+        applicationId:
+          type: integer
+        amount:
+          type: number
+        note:
+          type: ["string", "null"]
+
+    Payment:
+      type: object
+      required:
+        - id
+        - applicationId
+        - amount
+        - status
+        - paidAt
+      properties:
+        id:
+          type: integer
+        applicationId:
+          type: integer
+        amount:
+          type: number
+        status:
+          type: string
+          enum: [pending, completed, failed]
+        note:
+          type: ["string", "null"]
+        paidAt:
+          type: string
+
+    DashboardSummary:
+      type: object
+      required:
+        - totalApplications
+        - activeLoans
+        - totalBorrowed
+        - totalPaid
+        - avgMonthlyPayment
+        - recentApplications
+      properties:
+        totalApplications:
+          type: integer
+        activeLoans:
+          type: integer
+        totalBorrowed:
+          type: number
+        totalPaid:
+          type: number
+        avgMonthlyPayment:
+          type: number
+        recentApplications:
+          type: array
+          items:
+            $ref: "#/components/schemas/LoanApplication"
